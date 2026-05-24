@@ -1,0 +1,6 @@
+{
+  "name": "AnimaDetails",
+  "description": "Landing Page interactiva y Sistema de Control de Gastos para AnimaDetails, expertos en artículos finos y personalizados.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
