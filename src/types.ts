@@ -62,4 +62,13 @@ export interface SiteConfig {
     imageUrl: string;
     description?: string;
   }[];
+  textStyles?: {
+    [key: string]: {
+      text?: string;
+      fontFamily?: string;
+      fontSize?: string;
+      color?: string;
+      fontWeight?: string;
+    };
+  };
 }

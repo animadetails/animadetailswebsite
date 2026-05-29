@@ -152,6 +152,13 @@ export default function VaultInventory({ vault, onUpdateInventory, onShowToast }
     onShowToast(`El artículo "${name}" ha sido retirado`);
   };
 
+  const handleClearAllInventory = () => {
+    if (window.confirm('¿Seguro que deseas eliminar TODO el inventario del almacén virtual? Esta acción es irreversible.')) {
+      onUpdateInventory([]);
+      onShowToast('Todo el inventario ha sido elmininado con éxito', 'success');
+    }
+  };
+
   // Handle Excel / CSV File upload or Drag-and-Drop
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -317,10 +324,17 @@ export default function VaultInventory({ vault, onUpdateInventory, onShowToast }
           </button>
           <button
             onClick={handleOpenCreate}
-            className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-rose-950/20 transition hover:scale-[1.02] cursor-pointer"
+            className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-rose-955/20 transition hover:scale-[1.02] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Añadir Producto</span>
+          </button>
+          <button
+            onClick={handleClearAllInventory}
+            className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 bg-red-650 hover:bg-red-650 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition hover:scale-[1.02] cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>Borrar todo</span>
           </button>
         </div>
       </div>

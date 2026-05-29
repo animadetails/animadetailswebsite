@@ -15,6 +15,7 @@ import Portfolio from './components/Portfolio';
 import Process from './components/Process';
 import ContactForm from './components/ContactForm';
 import AdminPortal from './components/AdminPortal';
+import BusinessSuitePromo from './components/BusinessSuitePromo';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<'landing' | 'admin'>('landing');
@@ -66,7 +67,7 @@ export default function App() {
 
     const normalizedUser = username.trim().toLowerCase();
     
-    if (normalizedUser === 'admin@animadetails.com' && password === 'admin2026') {
+    if ((normalizedUser === 'animadetails' && password === 'sublimacion') || (normalizedUser === 'admin@animadetails.com' && password === 'admin2026')) {
       setIsAdminLoggedIn(true);
       setUserRole('admin');
       localStorage.setItem('animadetails_is_logged_in', 'true');
@@ -171,6 +172,38 @@ export default function App() {
       `;
     }
 
+    // Custom Text Styles Overrides
+    if (siteConfig.textStyles) {
+      Object.entries(siteConfig.textStyles).forEach(([key, s]: [string, any]) => {
+        if (!s) return;
+        let rules = '';
+        if (s.fontFamily && fontFamilies[s.fontFamily]) {
+          rules += `font-family: ${fontFamilies[s.fontFamily]} !important;`;
+        }
+        if (s.fontSize) {
+          const val = s.fontSize.endsWith('px') || s.fontSize.endsWith('rem') || s.fontSize.endsWith('%') || s.fontSize.endsWith('em') 
+            ? s.fontSize 
+            : `${s.fontSize}px`;
+          rules += `font-size: ${val} !important;`;
+        }
+        if (s.color) {
+          rules += `color: ${s.color} !important;`;
+        }
+        if (s.fontWeight && fontWeights[s.fontWeight]) {
+          rules += `font-weight: ${fontWeights[s.fontWeight]} !important;`;
+        } else if (s.fontWeight) {
+          rules += `font-weight: ${s.fontWeight} !important;`;
+        }
+        if (rules) {
+          styleStr += `
+            #custom-${key} {
+              ${rules}
+            }
+          `;
+        }
+      });
+    }
+
     return styleStr;
   };
 
@@ -228,6 +261,9 @@ export default function App() {
 
           {/* Bento dynamic interactive Portfolio */}
           <Portfolio config={siteConfig} />
+
+          {/* Promotional Business suite advertising block */}
+          <BusinessSuitePromo config={siteConfig} onOpenLogin={handleOpenLogin} />
 
           {/* 3 Step Workflow Roadmap timeline */}
           <Process config={siteConfig} />
@@ -339,62 +375,62 @@ export default function App() {
             )}
 
             <form onSubmit={handleModalLogin} className="mt-5 space-y-4 text-left text-xs">
-              <div>
-                <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Correo de Usuario</label>
-                <input
-                  type="email"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="mt-1 block.5 w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
-                  placeholder="admin@animadetails.com o equipo@..."
-                />
-              </div>
+               <div>
+                <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Nombre de Usuario</label>
+                 <input
+                  type="text"
+                   required
+                   value={username}
+                   onChange={(e) => setUsername(e.target.value)}
+                   className="mt-1 block w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                  placeholder="Ej. animadetails"
+                 />
+               </div>
 
-              <div>
-                <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest font-mono">Contraseña</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
-                  placeholder="••••••••"
-                />
-              </div>
+               <div>
+                 <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest font-mono">Contraseña</label>
+                 <input
+                   type="password"
+                   required
+                   value={password}
+                   onChange={(e) => setPassword(e.target.value)}
+                   className="mt-1 block w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                   placeholder="••••••••"
+                 />
+               </div>
 
-              <button
-                type="submit"
-                className="w-full mt-6 rounded-xl bg-rose-600 py-3 text-xs font-semibold text-white shadow-md hover:bg-rose-500 transition"
-              >
-                Ingresar al Sistema
-              </button>
-            </form>
+               <button
+                 type="submit"
+                 className="w-full mt-6 rounded-xl bg-rose-600 py-3 text-xs font-semibold text-white shadow-md hover:bg-rose-500 transition"
+               >
+                 Ingresar al Sistema
+               </button>
+             </form>
 
-            {/* Quick pre-configured triggers for testing sandbox */}
-            <div className="mt-6 pt-5 border-t border-neutral-800 text-left">
-              <span className="block text-[10px] font-bold uppercase tracking-wide text-neutral-400">⚡ Credenciales rápidas (Test en 1-click):</span>
-              
-              <div className="mt-3.5 gap-2 grid grid-cols-2 text-[10px]">
-                <button
-                  type="button"
-                  onClick={() => { setUsername('admin@animadetails.com'); setPassword('admin2026'); }}
-                  className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-rose-500/30 transition shadow-sm cursor-pointer"
-                >
-                  <strong className="block text-rose-400">Admin</strong>
-                  <span className="text-[9px] text-neutral-500 block">admin2026</span>
-                </button>
+             {/* Quick pre-configured triggers for testing sandbox */}
+             <div className="mt-6 pt-5 border-t border-neutral-800 text-left">
+               <span className="block text-[10px] font-bold uppercase tracking-wide text-neutral-400">⚡ Credenciales rápidas (Test en 1-click):</span>
+               
+               <div className="mt-3.5 gap-2 grid grid-cols-2 text-[10px]">
+                 <button
+                   type="button"
+                   onClick={() => { setUsername('animadetails'); setPassword('sublimacion'); }}
+                   className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-rose-500/30 transition shadow-sm cursor-pointer"
+                 >
+                   <strong className="block text-rose-400">AnimaDetails</strong>
+                   <span className="text-[9px] text-neutral-500 block">sublimacion</span>
+                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => { setUsername('equipo@animadetails.com'); setPassword('produccion'); }}
-                  className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-amber-400/30 transition shadow-sm cursor-pointer"
-                >
-                  <strong className="block text-amber-400">Equipo Base</strong>
-                  <span className="text-[9px] text-neutral-500 block">produccion</span>
-                </button>
-              </div>
-            </div>
+                 <button
+                   type="button"
+                   onClick={() => { setUsername('equipo@animadetails.com'); setPassword('produccion'); }}
+                   className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-amber-400/30 transition shadow-sm cursor-pointer"
+                 >
+                   <strong className="block text-amber-400">Equipo Base</strong>
+                   <span className="text-[9px] text-neutral-500 block">produccion</span>
+                 </button>
+               </div>
+             </div>
 
           </div>
         </div>

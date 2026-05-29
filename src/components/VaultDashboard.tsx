@@ -9,10 +9,30 @@ import { BusinessVault, Product, Invoice, VaultExpense, BankEvent } from '../lib
 interface VaultDashboardProps {
   vault: BusinessVault;
   onQuickStockRestock?: (prodId: string) => void;
+  onClearAllFinances?: () => void;
 }
 
-export default function VaultDashboard({ vault, onQuickStockRestock }: VaultDashboardProps) {
+export default function VaultDashboard({ vault, onQuickStockRestock, onClearAllFinances }: VaultDashboardProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
+
+  // Extraction of available months
+  const availableMonths = useMemo(() => {
+    const dates = new Set<string>();
+    const invoices = vault.invoices || [];
+    const expenses = vault.expenses || [];
+    
+    invoices.forEach(i => dates.add(i.date.substring(0, 7)));
+    expenses.forEach(e => dates.add(e.date.substring(0, 7)));
+    
+    return Array.from(dates).sort().reverse();
+  }, [vault]);
+
+  // Default selectedMonth to the most recent month if available on mount
+  useState(() => {
+    if (availableMonths.length > 0) {
+      setSelectedMonth(availableMonths[0]);
+    }
+  });
 
   // Filter vault calculations by month
   const filteredData = useMemo(() => {
@@ -124,18 +144,6 @@ export default function VaultDashboard({ vault, onQuickStockRestock }: VaultDash
     }));
   }, [filteredData]);
 
-  // Available months filter
-  const availableMonths = useMemo(() => {
-    const dates = new Set<string>();
-    const invoices = vault.invoices || [];
-    const expenses = vault.expenses || [];
-    
-    invoices.forEach(i => dates.add(i.date.substring(0, 7)));
-    expenses.forEach(e => dates.add(e.date.substring(0, 7)));
-    
-    return Array.from(dates).sort().reverse();
-  }, [vault]);
-
   return (
     <div className="space-y-6 animate-fade-in text-neutral-100">
       
@@ -145,12 +153,12 @@ export default function VaultDashboard({ vault, onQuickStockRestock }: VaultDash
           <span className="block text-xs text-neutral-450 uppercase tracking-widest font-semibold">Resumen Estadístico</span>
           <h2 className="text-xl font-serif font-light text-white mt-1">Análisis Financiero de {vault.name}</h2>
         </div>
-        <div className="flex items-center space-x-2 w-full sm:w-auto">
+        <div className="flex items-center space-x-2.5 w-full sm:w-auto justify-end">
           <Calendar className="h-4 w-4 text-rose-450" />
           <select
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-white focus:outline-none appearance-none cursor-pointer pr-8 pl-3 min-w-[160px]"
+            className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-white focus:outline-none appearance-none cursor-pointer pr-10 pl-3 min-w-[160px]"
           >
             <option value="all">Ver Datos Históricos (Todo)</option>
             {availableMonths.map(m => {
@@ -159,6 +167,14 @@ export default function VaultDashboard({ vault, onQuickStockRestock }: VaultDash
               return <option key={m} value={m}>{label}</option>;
             })}
           </select>
+          {onClearAllFinances && (
+            <button
+              onClick={onClearAllFinances}
+              className="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
+            >
+              <span>Borrar Todo</span>
+            </button>
+          )}
         </div>
       </div>
 

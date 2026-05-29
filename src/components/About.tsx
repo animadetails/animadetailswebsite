@@ -25,20 +25,20 @@ export default function About({ config }: AboutProps) {
               Filosofía AnimaDetails
             </span>
             
-            <h2 className="text-3xl sm:text-4xl font-serif font-light tracking-tight leading-tight">
-              Creemos que las grandes historias se cuentan a través de pequeños detalles
+            <h2 id="custom-aboutTitle" className="text-3xl sm:text-4xl font-serif font-light tracking-tight leading-tight">
+              {config.textStyles?.aboutTitle?.text || "Creemos que las grandes historias se cuentan a través de pequeños detalles"}
             </h2>
 
-            <p className="text-base text-neutral-300 font-light leading-relaxed">
-              {config.aboutText || "AnimaDetails nació con la pasión de cuidar cada detalle. Creemos que los artículos para tu marca y rutinas cotidianas no son solo objetos simples, sino el reflejo de la esencia y las emociones de quien los crea."}
+            <p id="custom-aboutText" className="text-base text-neutral-300 font-light leading-relaxed">
+              {config.textStyles?.aboutText?.text || config.aboutText || "AnimaDetails nació con la pasión de cuidar cada detalle. Creemos que los artículos para tu marca y rutinas cotidianas no son solo objetos simples, sino el reflejo de la esencia y las emociones de quien los crea."}
             </p>
 
             <blockquote className={`border-l-2 ${accentBorderColor} pl-6 my-6 italic text-neutral-400 font-serif font-light text-lg`}>
               "El diseño no es solo lo que se ve y siente. El diseño es cómo funciona la experiencia entera en el corazón de tu día a día."
             </blockquote>
 
-            <p className="text-base text-neutral-300 font-light leading-relaxed">
-              {config.aboutPhilosophy || "Nuestro enfoque combina la elegancia artesanal, la precisión en el diseño digital y tecnologías de impresión de última gama. Hacemos que cada artículo personalizado cuente una historia única."}
+            <p id="custom-aboutPhilosophy" className="text-base text-neutral-300 font-light leading-relaxed">
+              {config.textStyles?.aboutPhilosophy?.text || config.aboutPhilosophy || "Nuestro enfoque combina la elegancia artesanal, la precisión en el diseño digital y tecnologías de impresión de última gama. Hacemos que cada artículo personalizado cuente una historia única."}
             </p>
           </div>
 

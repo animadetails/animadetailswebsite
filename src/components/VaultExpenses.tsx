@@ -1,7 +1,7 @@
-import { useState, useMemo, FormEvent } from 'react';
+import { useState, useMemo, useEffect, FormEvent } from 'react';
 import { 
   Plus, Trash2, Calendar, Filter, FileText, Search, Printer, 
-  TrendingDown, RotateCcw, Sparkles, AlertCircle, TrendingUp
+  TrendingDown, RotateCcw, Sparkles, AlertCircle, TrendingUp, BarChart, ArrowRightLeft
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { BusinessVault, VaultExpense } from '../lib/vaultStore';
@@ -17,7 +17,13 @@ export default function VaultExpenses({ vault, onAddExpense, onUpdateExpenses, o
   // Filters state
   const [filterSearch, setFilterSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
+  const [filterMonth, setFilterMonth] = useState('all');
   const [selectedLedgerMonth, setSelectedLedgerMonth] = useState('');
+
+  // Comparison state
+  const [isComparing, setIsComparing] = useState(false);
+  const [compareMonthA, setCompareMonthA] = useState('');
+  const [compareMonthB, setCompareMonthB] = useState('');
 
   // Form State
   const [showAddForm, setShowAddForm] = useState(false);
@@ -27,6 +33,26 @@ export default function VaultExpenses({ vault, onAddExpense, onUpdateExpenses, o
     date: new Date().toISOString().split('T')[0],
     category: 'Materiales'
   });
+
+  // Extraction of available months
+  const availableLedgerMonths = useMemo(() => {
+    const months = new Set<string>();
+    (vault.invoices || []).forEach(i => months.add(i.date.substring(0, 7)));
+    (vault.expenses || []).forEach(e => months.add(e.date.substring(0, 7)));
+    return Array.from(months).sort().reverse();
+  }, [vault]);
+
+  // Set defaults for months
+  useEffect(() => {
+    if (availableLedgerMonths.length > 0) {
+      if (filterMonth === 'all') {
+        setFilterMonth(availableLedgerMonths[0]);
+      }
+      if (!compareMonthA) setCompareMonthA(availableLedgerMonths[0]);
+      if (!compareMonthB) setCompareMonthB(availableLedgerMonths[1] || availableLedgerMonths[0]);
+      if (!selectedLedgerMonth) setSelectedLedgerMonth(availableLedgerMonths[0]);
+    }
+  }, [availableLedgerMonths]);
 
   // Unique categories list helper
   const expenseCategories = useMemo(() => {
@@ -51,9 +77,10 @@ export default function VaultExpenses({ vault, onAddExpense, onUpdateExpenses, o
       const matchSearch = e.name.toLowerCase().includes(filterSearch.toLowerCase()) || 
                           e.category.toLowerCase().includes(filterSearch.toLowerCase());
       const matchCat = filterCategory === 'all' || e.category === filterCategory;
-      return matchSearch && matchCat;
+      const matchMonth = filterMonth === 'all' || e.date.substring(0, 7) === filterMonth;
+      return matchSearch && matchCat && matchMonth;
     });
-  }, [vault.expenses, filterSearch, filterCategory]);
+  }, [vault.expenses, filterSearch, filterCategory, filterMonth]);
 
   // Handle Save
   const handleSaveExpense = (e: FormEvent) => {
@@ -100,13 +127,56 @@ export default function VaultExpenses({ vault, onAddExpense, onUpdateExpenses, o
     onShowToast(`El registro del gasto "${name}" ha sido eliminado.`);
   };
 
-  // Extraction of available months
-  const availableLedgerMonths = useMemo(() => {
-    const months = new Set<string>();
-    (vault.invoices || []).forEach(i => months.add(i.date.substring(0, 7)));
-    (vault.expenses || []).forEach(e => months.add(e.date.substring(0, 7)));
-    return Array.from(months).sort().reverse();
-  }, [vault]);
+  // Pre-compute month-to-month comparison stats
+  const comparisonData = useMemo(() => {
+    if (!compareMonthA || !compareMonthB) return null;
+    
+    const expensesA = (vault.expenses || []).filter(e => e.date.startsWith(compareMonthA));
+    const expensesB = (vault.expenses || []).filter(e => e.date.startsWith(compareMonthB));
+    
+    const totalA = expensesA.reduce((sum, e) => sum + e.amount, 0);
+    const totalB = expensesB.reduce((sum, e) => sum + e.amount, 0);
+    
+    const categoriesMap: Record<string, { amountA: number; amountB: number }> = {};
+    const allCats = new Set<string>();
+    
+    expensesA.forEach(e => allCats.add(e.category));
+    expensesB.forEach(e => allCats.add(e.category));
+    
+    allCats.forEach(cat => {
+      categoriesMap[cat] = { amountA: 0, amountB: 0 };
+    });
+    
+    expensesA.forEach(e => {
+      categoriesMap[e.category].amountA += e.amount;
+    });
+    expensesB.forEach(e => {
+      categoriesMap[e.category].amountB += e.amount;
+    });
+    
+    const breakdown = Object.entries(categoriesMap).map(([category, data]) => {
+      const diff = data.amountA - data.amountB;
+      const pctDiff = data.amountB === 0 ? (data.amountA > 0 ? 100 : 0) : (diff / data.amountB) * 100;
+      return {
+        category,
+        amountA: data.amountA,
+        amountB: data.amountB,
+        diff,
+        pctDiff
+      };
+    }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)); // Sort by largest change first
+    
+    const totalDiff = totalA - totalB;
+    const totalPctDiff = totalB === 0 ? (totalA > 0 ? 100 : 0) : (totalDiff / totalB) * 100;
+    
+    return {
+      totalA,
+      totalB,
+      totalDiff,
+      totalPctDiff,
+      breakdown
+    };
+  }, [vault.expenses, compareMonthA, compareMonthB]);
 
 
   // ---------------- jspdf MONTHLY CONSOLIDATED LEDGER REPORT ----------------
@@ -444,34 +514,164 @@ export default function VaultExpenses({ vault, onAddExpense, onUpdateExpenses, o
         </div>
       </div>
 
-      {/* SEARCH AND FILTERS BREAKDOWN */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Search */}
-        <div className="relative col-span-2">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-          <input
-            type="text"
-            value={filterSearch}
-            onChange={(e) => setFilterSearch(e.target.value)}
-            placeholder="Buscar por concepto o categoría..."
-            className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-rose-400 font-light"
-          />
+      {/* SEARCH, CATEGORIES, MONTH FILTERS & COMPARATOR */}
+      <div className="bg-neutral-950 p-5 rounded-3xl border border-neutral-850 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {/* Search */}
+          <div className="relative md:col-span-2">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <input
+              type="text"
+              value={filterSearch}
+              onChange={(e) => setFilterSearch(e.target.value)}
+              placeholder="Buscar por concepto o categoría..."
+              className="w-full rounded-2xl border border-neutral-800 bg-neutral-900 pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-rose-400 font-light"
+            />
+          </div>
+
+          {/* Categories */}
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <select
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+              className="w-full rounded-2xl border border-neutral-800 bg-neutral-900 pl-9 pr-8 py-2.5 text-xs text-white focus:outline-none appearance-none cursor-pointer text-left font-light"
+            >
+              <option value="all">Ver todas las categorías</option>
+              {expenseCategories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Month selector specifically for table filtration */}
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <select
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(e.target.value)}
+              className="w-full rounded-2xl border border-neutral-800 bg-neutral-900 pl-9 pr-8 py-2.5 text-xs text-white focus:outline-none appearance-none cursor-pointer text-left font-light"
+            >
+              <option value="all">Ver Datos Históricos (Todo)</option>
+              {availableLedgerMonths.map(m => {
+                const [year, month] = m.split('-');
+                const label = new Date(parseInt(year), parseInt(month) - 1).toLocaleString('es', { month: 'long', year: 'numeric' });
+                return <option key={m} value={m}>{label}</option>;
+              })}
+            </select>
+          </div>
         </div>
 
-        {/* Categories */}
-        <div className="relative">
-          <Filter className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            className="w-full rounded-2xl border border-neutral-800 bg-neutral-955 pl-9 pr-8 py-2.5 text-xs text-white focus:outline-none appearance-none cursor-pointer text-left font-light"
+        {/* Comparison Toggle and Panel */}
+        <div className="pt-2 border-t border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <p className="text-[10px] text-neutral-450 font-light max-w-lg">
+            ¿Quieres realizar un análisis comparativo? Compara la estructura de gastos de dos períodos diferentes cara a cara.
+          </p>
+          <button
+            onClick={() => setIsComparing(!isComparing)}
+            className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              isComparing 
+                ? 'bg-rose-600/15 border border-rose-500/30 text-rose-450 hover:bg-rose-600/25' 
+                : 'bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-850'
+            }`}
           >
-            <option value="all">Ver todas las categorías</option>
-            {expenseCategories.map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            <span>{isComparing ? 'Cerrar Comparador' : 'Comparar entre Meses'}</span>
+          </button>
         </div>
+
+        {isComparing && comparisonData && (
+          <div className="p-4 bg-neutral-900/50 rounded-2xl border border-rose-500/10 space-y-4 animate-fade-in text-neutral-100">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-neutral-850 pb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center space-x-1.5">
+                <BarChart className="h-4 w-4" />
+                <span>Panel de Comparación de Gastos</span>
+              </span>
+              <div className="flex items-center space-x-2 text-xs">
+                {/* Selector Month A */}
+                <select
+                  value={compareMonthA}
+                  onChange={(e) => setCompareMonthA(e.target.value)}
+                  className="rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                >
+                  {availableLedgerMonths.map(m => {
+                    const [year, month] = m.split('-');
+                    const label = new Date(parseInt(year), parseInt(month) - 1).toLocaleString('es', { month: 'short', year: 'numeric' });
+                    return <option key={m} value={m}>Mes A: {label}</option>;
+                  })}
+                </select>
+
+                <span className="text-neutral-500">vs</span>
+
+                {/* Selector Month B */}
+                <select
+                  value={compareMonthB}
+                  onChange={(e) => setCompareMonthB(e.target.value)}
+                  className="rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                >
+                  {availableLedgerMonths.map(m => {
+                    const [year, month] = m.split('-');
+                    const label = new Date(parseInt(year), parseInt(month) - 1).toLocaleString('es', { month: 'short', year: 'numeric' });
+                    return <option key={m} value={m}>Mes B: {label}</option>;
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {/* KPI double totals block */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-neutral-950 p-3.5 rounded-xl border border-neutral-800">
+                <span className="block text-[9px] text-neutral-450 font-bold uppercase tracking-wider mb-1">Gasto Total Período A</span>
+                <span className="text-sm font-bold font-mono text-white">
+                  RD$ {comparisonData.totalA.toLocaleString('es-DO', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="bg-neutral-950 p-3.5 rounded-xl border border-neutral-800">
+                <span className="block text-[9px] text-neutral-450 font-bold uppercase tracking-wider mb-1">Gasto Total Período B</span>
+                <span className="text-sm font-bold font-mono text-white">
+                  RD$ {comparisonData.totalB.toLocaleString('es-DO', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className={`p-3.5 rounded-xl border bg-neutral-950/60 ${comparisonData.totalDiff <= 0 ? 'border-emerald-500/20' : 'border-rose-500/20'}`}>
+                <span className="block text-[9px] text-neutral-450 font-bold uppercase tracking-wider mb-1">Diferencia Neta (A - B)</span>
+                <div className="flex items-baseline space-x-1.5">
+                  <span className={`text-sm font-bold font-mono ${comparisonData.totalDiff <= 0 ? 'text-emerald-400' : 'text-rose-455'}`}>
+                    {comparisonData.totalDiff > 0 ? '+' : ''}RD$ {comparisonData.totalDiff.toLocaleString('es-DO', { minimumFractionDigits: 2 })}
+                  </span>
+                  <span className={`text-[10px] font-semibold font-mono ${comparisonData.totalDiff <= 0 ? 'text-emerald-450' : 'text-rose-400'}`}>
+                    ({comparisonData.totalDiff > 0 ? '+' : ''}{comparisonData.totalPctDiff.toFixed(1)}%)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Side by side categories breakdown tables */}
+            <div className="overflow-x-auto max-h-[220px] overflow-y-auto">
+              <table className="w-full text-left text-[11px] font-light">
+                <thead className="bg-neutral-955 border-b border-neutral-800 text-neutral-400 text-[9px] font-bold uppercase tracking-widest h-8">
+                  <tr>
+                    <th className="pl-4">Categoría</th>
+                    <th>Gastos Período A</th>
+                    <th>Gastos Período B</th>
+                    <th className="pr-4 text-right">Diferencia Absoluta</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-850/80 text-neutral-300">
+                  {comparisonData.breakdown.map(b => (
+                    <tr key={b.category} className="hover:bg-neutral-900/60 h-9 transition duration-150">
+                      <td className="pl-4 font-bold text-white">{b.category}</td>
+                      <td className="font-mono">RD$ {b.amountA.toLocaleString('es-DO')}</td>
+                      <td className="font-mono">RD$ {b.amountB.toLocaleString('es-DO')}</td>
+                      <td className={`pr-4 text-right font-mono font-bold ${b.diff <= 0 ? 'text-emerald-400' : 'text-rose-455'}`}>
+                        {b.diff > 0 ? '+' : ''}RD$ {b.diff.toLocaleString('es-DO')} ({b.diff > 0 ? '+' : ''}{b.pctDiff.toFixed(1)}%)
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* LIST TABLE LOG */}

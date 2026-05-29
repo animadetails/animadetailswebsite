@@ -80,7 +80,7 @@ const DEFAULT_SITE_CONFIG: SiteConfig = {
       id: "port-5",
       title: "T-shirts Impresos en Colores Pasteles Orgánicos",
       category: "Artículos de Uso Diario",
-      imageUrl: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=600&auto=format&fit=crop"
+      imageUrl: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?q=80&w=600&auto=format&fit=crop"
     },
     {
       id: "port-6",
@@ -117,7 +117,7 @@ const DEFAULT_SITE_CONFIG: SiteConfig = {
     {
       id: "slide-5",
       title: "T-shirts",
-      imageUrl: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=800&auto=format&fit=crop",
+      imageUrl: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?q=80&w=800&auto=format&fit=crop",
       description: "Moda y comodidad unidas con impresiones duraderas de alta fidelidad."
     },
     {
@@ -638,6 +638,25 @@ export const api = {
         if (error) throw error;
       } catch (e) {
         console.error('Error updating contacts in Supabase:', e);
+      }
+    }
+    return true;
+  },
+
+  async deleteContactSubmission(id: string): Promise<boolean> {
+    const list = getLocalStorageItem<ContactSubmission[]>('animadetails_contacts', DEFAULT_CONTACTS);
+    const updated = list.filter(c => c.id !== id);
+    setLocalStorageItem('animadetails_contacts', updated);
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase
+          .from('animadetails_contacts')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+      } catch (e) {
+        console.error('Error deleting contact from Supabase:', e);
       }
     }
     return true;

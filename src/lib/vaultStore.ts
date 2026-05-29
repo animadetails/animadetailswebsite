@@ -60,6 +60,11 @@ export interface BusinessVault {
   bankBalance: number;
   bankHistory: BankEvent[];
   logo?: string;
+  businessType?: string; // a que se dedica
+  rnc?: string; // RNC opcional
+  location?: string; // ubicacion
+  whatsapp?: string; // numero de whatsapp
+  email?: string; // correo
 }
 
 const PRESET_VAULTS: BusinessVault[] = [
@@ -200,7 +205,17 @@ export function saveVaults(vaults: BusinessVault[]) {
 }
 
 // Business management utilities
-export function createNewVault(name: string, owner: string, user: string, pass: string): BusinessVault {
+export function createNewVault(
+  name: string, 
+  owner: string, 
+  user: string, 
+  pass: string,
+  businessType?: string,
+  rnc?: string,
+  location?: string,
+  whatsapp?: string,
+  email?: string
+): BusinessVault {
   const list = getVaults();
   const id = `vault-${Date.now()}`;
   const newVault: BusinessVault = {
@@ -215,7 +230,12 @@ export function createNewVault(name: string, owner: string, user: string, pass: 
     bankBalance: 10000, // starting RD$10,000 for convenience
     bankHistory: [
       { id: `h-${Date.now()}`, type: 'deposito', title: 'Fondo de Apertura de Vault', amount: 10000, date: new Date().toISOString().split('T')[0], balanceAfter: 10000 }
-    ]
+    ],
+    businessType,
+    rnc,
+    location,
+    whatsapp,
+    email
   };
   list.push(newVault);
   saveVaults(list);
@@ -251,6 +271,22 @@ export function updateVaultExpenses(vaultId: string, expenses: VaultExpense[]) {
   const index = list.findIndex(v => v.id === vaultId);
   if (index !== -1) {
     list[index].expenses = expenses;
+    saveVaults(list);
+  }
+}
+
+export function resetVaultFinancials(vaultId: string) {
+  const list = getVaults();
+  const index = list.findIndex(v => v.id === vaultId);
+  if (index !== -1) {
+    const vault = list[index];
+    vault.invoices = [];
+    vault.expenses = [];
+    vault.bankBalance = 10000;
+    vault.bankHistory = [
+      { id: `h-${Date.now()}`, type: 'deposito', title: 'Fondo de Apertura de Vault (Reinicio)', amount: 10000, date: new Date().toISOString().split('T')[0], balanceAfter: 10000 }
+    ];
+    list[index] = vault;
     saveVaults(list);
   }
 }

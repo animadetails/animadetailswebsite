@@ -30,13 +30,13 @@ export default function Hero({ config }: HeroProps) {
         </div>
 
         {/* Elegant Display Headings - Playfair Serif */}
-        <h1 className="mx-auto max-w-4xl text-4xl font-serif font-light tracking-tight text-neutral-900 sm:text-6xl lg:text-7xl leading-tight">
-          {config.heroTitle || "Transformamos tus ideas en momentos visuales inolvidables"}
+        <h1 id="custom-heroTitle" className="mx-auto max-w-4xl text-4xl font-serif font-light tracking-tight text-neutral-900 sm:text-6xl lg:text-7xl leading-tight">
+          {config.textStyles?.heroTitle?.text || config.heroTitle || "Transformamos tus ideas en momentos visuales inolvidables"}
         </h1>
 
         {/* Persuasive subtitle - Inter sans */}
-        <p className="mx-auto mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-neutral-600 font-light">
-          {config.heroSub || "Artículos exclusivos grabados y personalizados para tu día a día, marcas distinguidas y regalos de alta costura corporativa en República Dominicana."}
+        <p id="custom-heroSub" className="mx-auto mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-neutral-600 font-light">
+          {config.textStyles?.heroSub?.text || config.heroSub || "Artículos exclusivos grabados y personalizados para tu día a día, marcas distinguidas y regalos de alta costura corporativa en República Dominicana."}
         </p>
 
         {/* Conversion CTA Group */}

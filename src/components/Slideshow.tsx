@@ -70,7 +70,7 @@ export default function Slideshow({ config }: SlideshowProps) {
     {
       id: "slide-5",
       title: "T-shirts",
-      imageUrl: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&q=80&w=800",
+      imageUrl: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&q=80&w=800",
       description: "Prendas cómodas de algodón peinado personalizadas para marcas."
     },
     {

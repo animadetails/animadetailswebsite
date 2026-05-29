@@ -5,7 +5,7 @@ import {
   Mail, Settings, HelpCircle, Copy, Check, UploadCloud, ChevronRight, 
   ArrowLeft, Eye, ShieldAlert, Sparkles, AlertCircle, ShoppingBag, 
   Landmark, Download, FileSpreadsheet, Lock, UserPlus, Users, 
-  RotateCcw, Printer, Tag, Building
+  RotateCcw, Printer, Tag, Building, Sun, Moon
 } from 'lucide-react';
 import { SiteConfig, PortfolioItem } from '../types';
 import { api, isSupabaseConfigured } from '../lib/supabase';
@@ -15,7 +15,7 @@ import {
   BusinessVault, Product, Invoice, VaultExpense, BankEvent,
   getVaults, saveVaults, createNewVault, deleteVault, 
   updateVaultInventory, updateVaultLogo, updateVaultExpenses, addVaultInvoice, 
-  addVaultExpenseDirect, addVaultBankAdjustment 
+  addVaultExpenseDirect, addVaultBankAdjustment, resetVaultFinancials 
 } from '../lib/vaultStore';
 
 import VaultDashboard from './VaultDashboard';
@@ -50,6 +50,18 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
   // Active workspace tab
   const [activeTab, setActiveTab] = useState<string>('finanzas');
+
+  // Theme switcher state
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    return localStorage.getItem('animadetails_theme') === 'dark';
+  });
+
+  const toggleTheme = () => {
+    const nextMode = !isDarkMode;
+    setIsDarkMode(nextMode);
+    localStorage.setItem('animadetails_theme', nextMode ? 'dark' : 'light');
+    showNotification(`Tema cambiado a ${nextMode ? 'Modo Oscuro' : 'Modo Claro'}`);
+  };
 
   // Load backend leads/cotizaciones if available
   const [contacts, setContacts] = useState<any[]>([]);
@@ -120,13 +132,26 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
     const normalizedUser = username.trim().toLowerCase();
 
     // 1. MASTER ADMIN BYPASS (raemarketing / admin)
-    if (normalizedUser === 'raemarketing' && password === 'admin') {
+    if ((normalizedUser === 'raemarketing' && password === 'admin') || (normalizedUser === 'animadetails' && password === 'sublimacion')) {
       setIsAuthenticated(true);
       setUserRole('master');
       localStorage.setItem('animadetails_is_logged_in', 'true');
       localStorage.setItem('animadetails_user_role', 'master');
       setActiveTab('master'); // Default master view is vaults manager
       showNotification('Iniciado como Administrador Maestro de Negocios');
+      return;
+    }
+
+    // 1.5 SPECIAL BUSINESS VAULT LOGIN (animadetails / gastosanima)
+    if (normalizedUser === 'animadetails' && password === 'gastosanima') {
+      setIsAuthenticated(true);
+      setUserRole('vault');
+      setActiveVaultId('vault-1');
+      localStorage.setItem('animadetails_is_logged_in', 'true');
+      localStorage.setItem('animadetails_user_role', 'vault');
+      localStorage.setItem('animadetails_active_vault_id', 'vault-1');
+      setActiveTab('finanzas');
+      showNotification('Sesión de Gestión de Negocio AnimaDetails autorizada');
       return;
     }
 
@@ -145,7 +170,7 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
     }
 
     // 3. BACKWARD COMPATIBILITY & SUGGESTED ACCOUNTS
-    if (normalizedUser === 'admin@animadetails.com' && password === 'admin2026') {
+    if ((normalizedUser === 'animadetails' && password === 'sublimacion') || (normalizedUser === 'admin@animadetails.com' && password === 'admin2026')) {
       setIsAuthenticated(true);
       setUserRole('master');
       localStorage.setItem('animadetails_is_logged_in', 'true');
@@ -199,6 +224,15 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
     if (!activeVault) return;
     updateVaultExpenses(activeVault.id, freshExpenses);
     handleReloadVaults();
+  };
+
+  const handleClearAllFinances = () => {
+    if (!activeVault) return;
+    if (window.confirm('¿Estás absolutamente seguro de que deseas borrar TODAS las facturas, egresos, historiales y reiniciar la caja de finanzas? Esta acción es irreversible.')) {
+      resetVaultFinancials(activeVault.id);
+      handleReloadVaults();
+      showNotification('Todas las finanzas del vault seleccionado han sido borradas', 'success');
+    }
   };
 
   // Bank manual adjust adjustment
@@ -297,11 +331,191 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
     }
   };
 
+  const handleDeleteContact = async (id: string) => {
+    if (!window.confirm('¿Estás seguro de que deseas eliminar permanentemente esta cotización directa de la base de datos?')) return;
+    try {
+      await api.deleteContactSubmission(id);
+      setContacts(contacts.filter(c => c.id !== id));
+      showNotification('La cotización directa ha sido eliminada del sistema', 'success');
+    } catch (e) {
+      showNotification('Error al eliminar cotización', 'error');
+    }
+  };
+
   // Helper calculation for Impersonation badge header
   const isImpersonating = userRole === 'master' && activeTab !== 'master';
 
   return (
-    <div className="min-h-screen bg-neutral-900 text-neutral-100 font-sans pb-16">
+    <div className="min-h-screen bg-slate-100 text-slate-900 font-sans pb-16 admin-portal-suite">
+      
+      {/* Light/Dark Mode Override CSS injected dynamically for administrative portal */}
+      <style dangerouslySetInnerHTML={{ __html: !isDarkMode ? `
+        .admin-portal-suite {
+          background-color: #f8fafc !important;
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite h1,
+        .admin-portal-suite h2,
+        .admin-portal-suite h3,
+        .admin-portal-suite h4,
+        .admin-portal-suite .text-white,
+        .admin-portal-suite .text-neutral-100,
+        .admin-portal-suite .text-neutral-200,
+        .admin-portal-suite .text-neutral-300 {
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite p,
+        .admin-portal-suite .text-neutral-400 {
+          color: #334155 !important;
+        }
+        .admin-portal-suite .text-neutral-450,
+        .admin-portal-suite .text-neutral-500 {
+          color: #475569 !important;
+        }
+        /* Cards and main layouts */
+        .admin-portal-suite .bg-neutral-950,
+        .admin-portal-suite .bg-neutral-900,
+        .admin-portal-suite .bg-neutral-955,
+        .admin-portal-suite .bg-neutral-850 {
+          background-color: #ffffff !important;
+          color: #0d1117 !important;
+          border-color: #e2e8f0 !important;
+        }
+        .admin-portal-suite .border-neutral-800,
+        .admin-portal-suite .border-neutral-850,
+        .admin-portal-suite .border-neutral-900 {
+          border-color: #e2e8f0 !important;
+        }
+        /* Interactive controls */
+        .admin-portal-suite input,
+        .admin-portal-suite select,
+        .admin-portal-suite textarea {
+          background-color: #f1f5f9 !important;
+          border-color: #cbd5e1 !important;
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite select option {
+          background-color: #ffffff !important;
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite table thead {
+          background-color: #f8fafc !important;
+        }
+        .admin-portal-suite table thead th {
+          color: #475569 !important;
+          border-bottom-color: #cbd5e1 !important;
+        }
+        .admin-portal-suite table tbody tr:hover {
+          background-color: #f1f5f9 !important;
+        }
+        .admin-portal-suite table tbody td {
+          color: #1e293b !important;
+          border-bottom-color: #f1f5f9 !important;
+        }
+        /* Tab list active triggers styling */
+        .admin-portal-suite .bg-neutral-800 {
+          background-color: #f1f5f9 !important;
+        }
+        /* Header specific correction */
+        .admin-portal-suite header {
+          background-color: rgba(255, 255, 255, 0.9) !important;
+          border-bottom-color: #e2e8f0 !important;
+          color: #010101 !important;
+        }
+        /* Custom buttons adjust */
+        .admin-portal-suite button.bg-neutral-900,
+        .admin-portal-suite button.bg-neutral-950,
+        .admin-portal-suite button.bg-neutral-850,
+        .admin-portal-suite .bg-neutral-900\\/50 {
+          background-color: #f1f5f9 !important;
+          border-color: #cbd5e1 !important;
+          color: #1e293b !important;
+        }
+        .admin-portal-suite button.bg-neutral-900:hover,
+        .admin-portal-suite button.bg-neutral-850:hover {
+          background-color: #e2e8f0 !important;
+        }
+        /* Recharts Labels and layout */
+        .admin-portal-suite .recharts-default-tooltip {
+          background-color: #ffffff !important;
+          border-color: #cbd5e1 !important;
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite .recharts-default-tooltip .recharts-tooltip-item {
+          color: #0d1117 !important;
+        }
+        .admin-portal-suite .recharts-cartesian-grid-horizontal line,
+        .admin-portal-suite .recharts-cartesian-grid-vertical line {
+          stroke: #cbd5e1 !important;
+        }
+        .admin-portal-suite .recharts-text {
+          fill: #475569 !important;
+        }
+      ` : `
+        /* Premium deep dark mode overrides for complete coherence */
+        .admin-portal-suite {
+          background-color: #0c0f17 !important;
+          color: #f4f4f5 !important;
+        }
+        .admin-portal-suite h1,
+        .admin-portal-suite h2,
+        .admin-portal-suite h3,
+        .admin-portal-suite h4,
+        .admin-portal-suite .text-white,
+        .admin-portal-suite .text-neutral-100,
+        .admin-portal-suite .text-neutral-200,
+        .admin-portal-suite .text-neutral-300 {
+          color: #f4f4f5 !important;
+        }
+        .admin-portal-suite p,
+        .admin-portal-suite .text-neutral-400 {
+          color: #a1a1aa !important;
+        }
+        .admin-portal-suite .text-neutral-450,
+        .admin-portal-suite .text-neutral-500 {
+          color: #71717a !important;
+        }
+        .admin-portal-suite .bg-neutral-955,
+        .admin-portal-suite .bg-neutral-950 {
+          background-color: #09090b !important;
+          border-color: #27272a !important;
+        }
+        .admin-portal-suite .bg-neutral-900,
+        .admin-portal-suite .bg-neutral-850 {
+          background-color: #18181b !important;
+          border-color: #27272a !important;
+        }
+        .admin-portal-suite .border-neutral-800,
+        .admin-portal-suite .border-neutral-850,
+        .admin-portal-suite .border-neutral-900 {
+          border-color: #27272a !important;
+        }
+        .admin-portal-suite input,
+        .admin-portal-suite select,
+        .admin-portal-suite textarea {
+          background-color: #09090b !important;
+          border-color: #27272a !important;
+          color: #f4f4f5 !important;
+        }
+        .admin-portal-suite select option {
+          background-color: #18181b !important;
+          color: #f4f4f5 !important;
+        }
+        .admin-portal-suite table thead {
+          background-color: #18181b !important;
+        }
+        .admin-portal-suite table thead th {
+          color: #a1a1aa !important;
+          border-bottom-color: #27272a !important;
+        }
+        .admin-portal-suite table tbody tr:hover {
+          background-color: #27272a !important;
+        }
+        .admin-portal-suite table tbody td {
+          color: #e4e4e7 !important;
+          border-bottom-color: #18181b !important;
+        }
+      ` }} />
       
       {/* Dynamic system notifications toast */}
       {notification && (
@@ -330,6 +544,25 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
           </div>
 
           <div className="flex items-center space-x-3">
+            {/* Elegant Theme Toggler */}
+            <button
+              onClick={toggleTheme}
+              className="p-2.5 border border-neutral-800 hover:border-neutral-700 rounded-xl bg-neutral-950 text-neutral-350 hover:text-white text-xs font-bold transition cursor-pointer flex items-center space-x-1.5"
+              title={isDarkMode ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
+            >
+              {isDarkMode ? (
+                <>
+                  <Sun className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span className="hidden md:inline text-[9.5px] text-neutral-300 font-bold uppercase tracking-wide">Claro</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-4 w-4 text-purple-400 shrink-0" />
+                  <span className="hidden md:inline text-[9.5px] text-neutral-300 font-bold uppercase tracking-wide">Oscuro</span>
+                </>
+              )}
+            </button>
+
             {isAuthenticated && (
               <div className="flex items-center space-x-3">
                 {/* User badge */}
@@ -420,8 +653,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                 ACCESOS SUGERIDOS PARA EVALUACIÓN:
               </span>
               <ul className="text-[9.5px] text-neutral-450 space-y-1 mt-2 font-mono">
-                <li>👑 Admin Maestro: <strong className="text-neutral-200">raemarketing</strong> / <strong className="text-neutral-200">admin</strong></li>
-                <li>🏢 Boutique Personalizados: <strong className="text-neutral-200">animadetails</strong> / <strong className="text-neutral-200">anima2026</strong></li>
+                <li>👑 Admin Maestro: <strong className="text-neutral-200">animadetails</strong> / <strong className="text-neutral-200">sublimacion</strong></li>
+                <li>🏢 Boutique Personalizados: <strong className="text-neutral-200">animadetails</strong> / <strong className="text-neutral-200">sublimacion</strong></li>
               </ul>
             </div>
           </div>
@@ -609,6 +842,17 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                     setActiveTab('finanzas');
                   }}
                   onShowToast={showNotification}
+                  cmsConfig={cmsConfig}
+                  onUpdateCmsConfig={async (updated: any) => { 
+                    setCmsConfig(updated); 
+                    try { 
+                      const saved = await api.saveSiteConfig(updated); 
+                      onUpdateConfig(saved); 
+                      showNotification('¡Catálogos de la Landing Page sincronizados con éxito!', 'success'); 
+                    } catch(err) { 
+                      showNotification('Error al sincronizar los cambios con el servidor', 'error'); 
+                    } 
+                  }}
                 />
               )}
 
@@ -616,6 +860,7 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
               {activeTab === 'finanzas' && activeVault && (
                 <VaultDashboard 
                   vault={activeVault}
+                  onClearAllFinances={handleClearAllFinances}
                   onQuickStockRestock={(prodId) => {
                     const freshInv = activeVault.inventory.map(p => 
                       p.id === prodId ? { ...p, stock: p.stock + 20 } : p
@@ -1047,15 +1292,24 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                                 <span className="text-white font-bold">{c.name}</span>
                                 <span className="block text-[10px] text-neutral-550 italic font-mono mt-0.5">{c.phone} • {c.email}</span>
                               </div>
-                              <select
-                                value={c.status}
-                                onChange={(e) => handleContactStatus(c.id, e.target.value as any)}
-                                className="bg-neutral-950 text-neutral-300 font-bold px-2 py-1 rounded border border-neutral-800 text-[10px]"
-                              >
-                                <option value="Nuevo">🔴 Requisición Nueva</option>
-                                <option value="Leído">🟡 En Revisión</option>
-                                <option value="Archivado">🟢 Atendido / Listo</option>
-                              </select>
+                              <div className="flex items-center space-x-2">
+                                <select
+                                  value={c.status}
+                                  onChange={(e) => handleContactStatus(c.id, e.target.value as any)}
+                                  className="bg-neutral-950 text-neutral-300 font-bold px-2 py-1 rounded border border-neutral-800 text-[10px]"
+                                >
+                                  <option value="Nuevo">🔴 Requisición Nueva</option>
+                                  <option value="Leído">🟡 En Revisión</option>
+                                  <option value="Archivado">🟢 Atendido / Listo</option>
+                                </select>
+                                <button
+                                  onClick={() => handleDeleteContact(c.id)}
+                                  title="Eliminar Permanente"
+                                  className="p-1 px-2 border border-red-500/20 hover:border-red-500 rounded bg-red-500/10 text-red-500 text-[10px] font-bold cursor-pointer transition"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
                             </div>
                             <blockquote className="p-2 border-l-2 border-rose-500 bg-neutral-950/40 text-[10.5px] text-neutral-350 italic mt-1 leading-normal font-light">
                               "{c.message}"
