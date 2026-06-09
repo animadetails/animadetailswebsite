@@ -16,16 +16,25 @@ import Process from './components/Process';
 import ContactForm from './components/ContactForm';
 import AdminPortal from './components/AdminPortal';
 import BusinessSuitePromo from './components/BusinessSuitePromo';
+import WebBuilder from './components/WebBuilder';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<'landing' | 'admin'>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'admin' | 'builder'>('landing');
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null);
   
-  // LOGIN POPUP OVERLAY State
+  // LOGIN POPUP OVERLAY State (Business Suite)
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+
+  // WEB BUILDER ONLY-PASSWORD State (Editor Web)
+  const [isWebBuilderLoggedIn, setIsWebBuilderLoggedIn] = useState(() => {
+    return localStorage.getItem('animadetails_web_builder_logged_in') === 'true';
+  });
+  const [isWebBuilderModalOpen, setIsWebBuilderModalOpen] = useState(false);
+  const [webBuilderPassword, setWebBuilderPassword] = useState('');
+  const [webBuilderError, setWebBuilderError] = useState('');
 
   // SESS LOGINS State
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
@@ -48,17 +57,17 @@ export default function App() {
     loadConfig();
   }, []);
 
-  // Update navbar role check on storage update
-  const syncAuthState = () => {
-    setIsAdminLoggedIn(localStorage.getItem('animadetails_is_logged_in') === 'true');
-    setUserRole((localStorage.getItem('animadetails_user_role') as any) || null);
-  };
-
   const handleOpenLogin = () => {
     setLoginError('');
     setUsername('');
     setPassword('');
     setIsLoginModalOpen(true);
+  };
+
+  const handleOpenWebBuilderLogin = () => {
+    setWebBuilderError('');
+    setWebBuilderPassword('');
+    setIsWebBuilderModalOpen(true);
   };
 
   const handleModalLogin = (e: FormEvent) => {
@@ -82,7 +91,21 @@ export default function App() {
       setIsLoginModalOpen(false);
       setCurrentView('admin');
     } else {
-      setLoginError('Credenciales incorrectas. Ver sugerencias abajo.');
+      setLoginError('Credenciales incorrectas. Intente nuevamente.');
+    }
+  };
+
+  const handleWebBuilderLoginSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setWebBuilderError('');
+
+    if (webBuilderPassword === 'anima') {
+      setIsWebBuilderLoggedIn(true);
+      localStorage.setItem('animadetails_web_builder_logged_in', 'true');
+      setIsWebBuilderModalOpen(false);
+      setCurrentView('builder');
+    } else {
+      setWebBuilderError('Contraseña incorrecta.');
     }
   };
 
@@ -91,11 +114,25 @@ export default function App() {
     setUserRole(null);
     localStorage.removeItem('animadetails_is_logged_in');
     localStorage.removeItem('animadetails_user_role');
+    
+    setIsWebBuilderLoggedIn(false);
+    localStorage.removeItem('animadetails_web_builder_logged_in');
+
     setCurrentView('landing');
   };
 
   const handleUpdateConfig = (newConfig: SiteConfig) => {
     setSiteConfig(newConfig);
+  };
+
+  const handleSaveConfigAndSync = async (newConfig: SiteConfig) => {
+    try {
+      const saved = await api.saveSiteConfig(newConfig);
+      setSiteConfig(saved);
+    } catch (e) {
+      console.error('Error saving WebBuilder config changes:', e);
+      throw e;
+    }
   };
 
   const getDynamicStyles = () => {
@@ -232,12 +269,20 @@ export default function App() {
         currentView={currentView}
         onChangeView={setCurrentView}
         isAdminLoggedIn={isAdminLoggedIn}
+        isWebBuilderLoggedIn={isWebBuilderLoggedIn}
         onLogout={handleLogout}
         onOpenLogin={handleOpenLogin}
+        onOpenWebBuilderLogin={handleOpenWebBuilderLogin}
       />
 
       {/* RENDER CURRENT VIEW */}
-      {currentView === 'admin' ? (
+      {currentView === 'builder' ? (
+        <WebBuilder
+          config={siteConfig}
+          onSaveConfig={handleSaveConfigAndSync}
+          onClose={() => setCurrentView('landing')}
+        />
+      ) : currentView === 'admin' ? (
         <AdminPortal
           config={siteConfig}
           onUpdateConfig={handleUpdateConfig}
@@ -318,14 +363,22 @@ export default function App() {
                     </p>
                   </div>
 
-                  {/* Team key indicator gate in footer */}
-                  <div className="pt-2 border-t border-neutral-900/40">
+                  {/* Team key indicator gates in footer */}
+                  <div className="pt-2 border-t border-neutral-900/40 space-y-2 flex flex-col text-left">
+                    <button
+                      onClick={handleOpenWebBuilderLogin}
+                      className="text-[10px] text-neutral-500 hover:text-rose-400 font-semibold tracking-wider flex items-center space-x-1.5 uppercase transition-colors text-left"
+                    >
+                      <Sparkle className="h-3 w-3 text-rose-500 shrink-0" />
+                      <span>Editor Web (Estilo Elementor)</span>
+                    </button>
+
                     <button
                       onClick={handleOpenLogin}
-                      className="text-[10px] text-neutral-500 hover:text-rose-400 font-semibold tracking-wider flex items-center space-x-1.5 uppercase transition-colors"
+                      className="text-[10px] text-neutral-500 hover:text-rose-405 font-semibold tracking-wider flex items-center space-x-1.5 uppercase transition-colors text-left"
                     >
-                      <Lock className="h-3 w-3" />
-                      <span>Acceso Administrativo Artículos & Gastos</span>
+                      <Lock className="h-3 w-3 shrink-0" />
+                      <span>Business Suite (Artículos & Gastos)</span>
                     </button>
                   </div>
                 </div>
@@ -346,7 +399,7 @@ export default function App() {
         </main>
       )}
 
-      {/* ACCESO EQUIPO / LOGIN MODAL */}
+            {/* MODAL 1: BUSINESS SUITE LOGIN (USERNAME & PASSWORD) - NO DEMO CREDS */}
       {isLoginModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/85 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-sm rounded-[24px] border border-neutral-800 bg-neutral-900 p-6 shadow-2xl text-center">
@@ -359,17 +412,17 @@ export default function App() {
               <X className="h-4 w-4" />
             </button>
 
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 mb-4">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-800 text-rose-500 mb-4 border border-neutral-700">
               <Lock className="h-5 w-5" />
             </span>
             
-            <h3 className="text-lg font-serif font-medium text-white">Inicio de Sesión Seguro</h3>
+            <h3 className="text-lg font-serif font-medium text-white">Business Suite</h3>
             <p className="text-[11px] text-neutral-400 mt-1 max-w-xs mx-auto">
-              Ingresa al software interno de control financiero, metas de bodas y CMS de AnimaDetails.
+              Ingresa al software de control financiero, almacenes, facturación y órdenes de tus negocios.
             </p>
 
             {loginError && (
-              <div className="my-4 rounded-xl bg-rose-950/30 border border-rose-900/40 p-3 text-left text-xs text-rose-200">
+              <div className="my-4 rounded-xl bg-rose-955/35 border border-rose-900/40 p-3 text-left text-xs text-rose-200">
                 {loginError}
               </div>
             )}
@@ -378,17 +431,17 @@ export default function App() {
                <div>
                 <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Nombre de Usuario</label>
                  <input
-                  type="text"
+                   type="text"
                    required
                    value={username}
                    onChange={(e) => setUsername(e.target.value)}
                    className="mt-1 block w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
-                  placeholder="Ej. animadetails"
+                   placeholder="Ingresa tu usuario corporativo"
                  />
                </div>
 
                <div>
-                 <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest font-mono">Contraseña</label>
+                 <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest font-mono">Contraseña Personal</label>
                  <input
                    type="password"
                    required
@@ -401,36 +454,65 @@ export default function App() {
 
                <button
                  type="submit"
-                 className="w-full mt-6 rounded-xl bg-rose-600 py-3 text-xs font-semibold text-white shadow-md hover:bg-rose-500 transition"
+                 className="w-full mt-6 rounded-xl bg-neutral-850 hover:bg-neutral-800 border border-neutral-700 py-3 text-xs font-semibold text-white shadow-md transition"
                >
-                 Ingresar al Sistema
+                 Verificar Identidad
                </button>
              </form>
 
-             {/* Quick pre-configured triggers for testing sandbox */}
-             <div className="mt-6 pt-5 border-t border-neutral-800 text-left">
-               <span className="block text-[10px] font-bold uppercase tracking-wide text-neutral-400">⚡ Credenciales rápidas (Test en 1-click):</span>
-               
-               <div className="mt-3.5 gap-2 grid grid-cols-2 text-[10px]">
-                 <button
-                   type="button"
-                   onClick={() => { setUsername('animadetails'); setPassword('sublimacion'); }}
-                   className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-rose-500/30 transition shadow-sm cursor-pointer"
-                 >
-                   <strong className="block text-rose-400">AnimaDetails</strong>
-                   <span className="text-[9px] text-neutral-500 block">sublimacion</span>
-                 </button>
+          </div>
+        </div>
+      )}
 
-                 <button
-                   type="button"
-                   onClick={() => { setUsername('equipo@animadetails.com'); setPassword('produccion'); }}
-                   className="p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-left hover:border-amber-400/30 transition shadow-sm cursor-pointer"
-                 >
-                   <strong className="block text-amber-400">Equipo Base</strong>
-                   <span className="text-[9px] text-neutral-500 block">produccion</span>
-                 </button>
+      {/* MODAL 2: WEB BUILDER LOGIN (PASSWORD ONLY) - NO DEMO CREDS */}
+      {isWebBuilderModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/85 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-sm rounded-[24px] border border-neutral-850 bg-neutral-900 p-6 shadow-2xl text-center">
+            
+            {/* Close button modal */}
+            <button
+               onClick={() => setIsWebBuilderModalOpen(false)}
+               className="absolute top-4 right-4 p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-955/20 text-rose-500 mb-4 border border-rose-500/25">
+              <Sparkles className="h-5 w-5 animate-pulse" />
+            </span>
+            
+            <h3 className="text-lg font-serif font-medium text-white">Editor Web Anima</h3>
+            <p className="text-[11px] text-neutral-400 mt-1 max-w-xs mx-auto">
+              Ingresa la clave de diseño para editar textos por bloques (estilo Elementor) y cambiar imágenes del catálogo.
+            </p>
+
+            {webBuilderError && (
+              <div className="my-4 rounded-xl bg-rose-950/30 border border-rose-900/40 p-3 text-left text-xs text-rose-200">
+                {webBuilderError}
+              </div>
+            )}
+
+            <form onSubmit={handleWebBuilderLoginSubmit} className="mt-5 space-y-4 text-left text-xs">
+               <div>
+                 <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest font-mono">Clave de Acceso</label>
+                 <input
+                   type="password"
+                   required
+                   value={webBuilderPassword}
+                   onChange={(e) => setWebBuilderPassword(e.target.value)}
+                   className="mt-1 block w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                   placeholder="••••••••"
+                   autoFocus
+                 />
                </div>
-             </div>
+
+               <button
+                 type="submit"
+                 className="w-full mt-6 rounded-xl bg-rose-600 hover:bg-rose-500 py-3 text-xs font-semibold text-white shadow-md transition"
+               >
+                 Desbloquear Editor
+               </button>
+             </form>
 
           </div>
         </div>

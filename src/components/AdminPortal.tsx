@@ -5,17 +5,17 @@ import {
   Mail, Settings, HelpCircle, Copy, Check, UploadCloud, ChevronRight, 
   ArrowLeft, Eye, ShieldAlert, Sparkles, AlertCircle, ShoppingBag, 
   Landmark, Download, FileSpreadsheet, Lock, UserPlus, Users, 
-  RotateCcw, Printer, Tag, Building, Sun, Moon
+  RotateCcw, Printer, Tag, Building, Sun, Moon, ClipboardList
 } from 'lucide-react';
 import { SiteConfig, PortfolioItem } from '../types';
 import { api, isSupabaseConfigured } from '../lib/supabase';
 
 // Import local multi-negocio Vault stores & subcomponents
 import { 
-  BusinessVault, Product, Invoice, VaultExpense, BankEvent,
+  BusinessVault, Product, Invoice, VaultExpense, BankEvent, VaultOrder,
   getVaults, saveVaults, createNewVault, deleteVault, 
   updateVaultInventory, updateVaultLogo, updateVaultExpenses, addVaultInvoice, 
-  addVaultExpenseDirect, addVaultBankAdjustment, resetVaultFinancials 
+  addVaultExpenseDirect, addVaultBankAdjustment, resetVaultFinancials, updateVaultOrders
 } from '../lib/vaultStore';
 
 import VaultDashboard from './VaultDashboard';
@@ -23,6 +23,7 @@ import VaultInventory from './VaultInventory';
 import VaultInvoices from './VaultInvoices';
 import VaultExpenses from './VaultExpenses';
 import VaultMaster from './VaultMaster';
+import VaultOrders from './VaultOrders';
 
 interface AdminPortalProps {
   config: SiteConfig;
@@ -113,10 +114,35 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
     }
   }, [isAuthenticated]);
 
-  // Sync state helpers
-  const handleReloadVaults = () => {
+  // Load and sync business vaults from Supabase on mount
+  useEffect(() => {
+    const fetchVaultsFromSupabase = async () => {
+      if (isAuthenticated) {
+        try {
+          const fetched = await api.getVaults();
+          if (fetched && fetched.length > 0) {
+            setVaults(fetched);
+            saveVaults(fetched); // update standard local cache
+          }
+        } catch (err) {
+          console.error('Error syncing vaults on startup:', err);
+        }
+      }
+    };
+    fetchVaultsFromSupabase();
+  }, [isAuthenticated]);
+
+  // Sync state helpers & Cloud backup
+  const handleReloadVaults = async () => {
     const fresh = getVaults();
     setVaults(fresh);
+    if (isSupabaseConfigured) {
+      try {
+        await api.saveVaults(fresh);
+      } catch (err) {
+        console.warn('Silent Supabase vaults synchronization failed:', err);
+      }
+    }
   };
 
   const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
@@ -223,6 +249,12 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
   const handleUpdateExpenses = (freshExpenses: VaultExpense[]) => {
     if (!activeVault) return;
     updateVaultExpenses(activeVault.id, freshExpenses);
+    handleReloadVaults();
+  };
+
+  const handleUpdateOrders = (freshOrders: VaultOrder[]) => {
+    if (!activeVault) return;
+    updateVaultOrders(activeVault.id, freshOrders);
     handleReloadVaults();
   };
 
@@ -609,8 +641,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
             </div>
 
             {loginError && (
-              <div className="p-3 bg-rose-950/40 border border-rose-500/20 rounded-2xl flex items-start space-x-2.5 text-[10.5px] text-rose-300 leading-snug">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-450 mt-0.5" />
+              <div className="p-3 bg-rose-950/40 border border-rose-500/20 rounded-2xl flex items-start space-x-2.5 text-[10.5px] text-white font-semibold leading-snug">
+                <AlertCircle className="h-4 w-4 shrink-0 text-white mt-0.5" />
                 <span>{loginError}</span>
               </div>
             )}
@@ -728,8 +760,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                 <button
                   onClick={() => setActiveTab('finanzas')}
-                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                    activeTab === 'finanzas' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'finanzas' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                   }`}
                 >
                   <span className="flex items-center space-x-2.5">
@@ -741,8 +773,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                 <button
                   onClick={() => setActiveTab('inventario')}
-                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                    activeTab === 'inventario' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'inventario' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                   }`}
                 >
                   <span className="flex items-center space-x-2.5">
@@ -754,8 +786,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                 <button
                   onClick={() => setActiveTab('facturacion')}
-                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                    activeTab === 'facturacion' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'facturacion' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                   }`}
                 >
                   <span className="flex items-center space-x-2.5">
@@ -766,9 +798,22 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('pedidos')}
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'pedidos' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
+                  }`}
+                >
+                  <span className="flex items-center space-x-2.5">
+                    <ClipboardList className="h-4 w-4 text-rose-500" />
+                    <span>Manejador de Pedidos</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+                </button>
+
+                <button
                   onClick={() => setActiveTab('gastos')}
-                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                    activeTab === 'gastos' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'gastos' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                   }`}
                 >
                   <span className="flex items-center space-x-2.5">
@@ -780,8 +825,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                 <button
                   onClick={() => setActiveTab('banco')}
-                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                    activeTab === 'banco' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'banco' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                   }`}
                 >
                   <span className="flex items-center space-x-2.5">
@@ -800,8 +845,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                     <button
                       onClick={() => setActiveTab('cms')}
-                      className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                        activeTab === 'cms' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                      className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                        activeTab === 'cms' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                       }`}
                     >
                       <span className="flex items-center space-x-2.5">
@@ -813,8 +858,8 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
 
                     <button
                       onClick={() => setActiveTab('leads')}
-                      className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer ${
-                        activeTab === 'leads' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300'
+                      className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                        activeTab === 'leads' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
                       }`}
                     >
                       <span className="flex items-center space-x-2.5">
@@ -890,6 +935,15 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                     updateVaultLogo(activeVault.id, logoB64);
                     handleReloadVaults();
                   }}
+                />
+              )}
+
+              {/* 4.5. MANEJADOR DE PEDIDOS Y ORDENES */}
+              {activeTab === 'pedidos' && activeVault && (
+                <VaultOrders 
+                  vault={activeVault}
+                  onUpdateOrders={handleUpdateOrders}
+                  onShowToast={showNotification}
                 />
               )}
 

@@ -328,10 +328,72 @@ CREATE TABLE IF NOT EXISTS animadetails_contacts (
   status TEXT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 5. Tabla multi-negocios Anima Business Suite (Vaults)
+CREATE TABLE IF NOT EXISTS animadetails_vaults (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  owner TEXT NOT NULL,
+  username TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  inventory JSONB NOT NULL DEFAULT '[]'::jsonb,
+  invoices JSONB NOT NULL DEFAULT '[]'::jsonb,
+  expenses JSONB NOT NULL DEFAULT '[]'::jsonb,
+  bank_balance NUMERIC NOT NULL DEFAULT 10000,
+  bank_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  logo TEXT,
+  business_type TEXT,
+  rnc TEXT,
+  location TEXT,
+  whatsapp TEXT,
+  email TEXT,
+  orders JSONB NOT NULL DEFAULT '[]'::jsonb
+);
 `;
 
 // API EXPORTS WITH FALLBACK WRAPPERS
 export const api = {
+  // IMAGE AND FILE UPLOADS
+  async uploadImage(file: File): Promise<string> {
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const fileExt = file.name.split('.').pop() || 'png';
+        const fileName = `${Math.random().toString(36).slice(2, 10)}-${Date.now()}.${fileExt}`;
+        const filePath = `uploads/${fileName}`;
+
+        // Attempt upload to 'animadetails' bucket
+        const { data, error } = await supabase.storage
+          .from('animadetails')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (!error && data) {
+          const { data: publicData } = supabase.storage
+            .from('animadetails')
+            .getPublicUrl(filePath);
+          if (publicData?.publicUrl) {
+            return publicData.publicUrl;
+          }
+        } else {
+          console.warn('Storage upload warning, using base64 fallback:', error);
+        }
+      } catch (err) {
+        console.error('Error uploading image to Supabase:', err);
+      }
+    }
+
+    // fallback to converting to base64 so that it continues to work robustly
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
   // CONFIGURATION
   async getSiteConfig(): Promise<SiteConfig> {
     if (isSupabaseConfigured && supabase) {
@@ -660,5 +722,119 @@ export const api = {
       }
     }
     return true;
+  },
+
+  async saveVaults(vaults: any[]): Promise<boolean> {
+    if (isSupabaseConfigured && supabase) {
+      try {
+        // Try relational table upsert per vault
+        for (const vault of vaults) {
+          const payload = {
+            id: vault.id,
+            name: vault.name,
+            owner: vault.owner,
+            username: vault.username,
+            password_hash: vault.passwordHash,
+            inventory: vault.inventory || [],
+            invoices: vault.invoices || [],
+            expenses: vault.expenses || [],
+            bank_balance: vault.bankBalance,
+            bank_history: vault.bankHistory || [],
+            logo: vault.logo || null,
+            business_type: vault.businessType || null,
+            rnc: vault.rnc || null,
+            location: vault.location || null,
+            whatsapp: vault.whatsapp || null,
+            email: vault.email || null,
+            orders: vault.orders || []
+          };
+          try {
+            await supabase
+              .from('animadetails_vaults')
+              .upsert(payload);
+          } catch (e) {
+            // fail silently, we will backup to unified row anyway
+          }
+        }
+
+        // Always write to backup row in site_config to guarantee durability
+        await supabase
+          .from('animadetails_site_config')
+          .upsert({
+            id: 'vaults_backup',
+            logo_name: 'Backup',
+            hero_title: 'Backup',
+            hero_sub: 'Backup',
+            hero_cta: 'Backup',
+            about_text: 'Backup',
+            about_philosophy: 'Backup',
+            accent_color: 'Backup',
+            theme: 'Backup',
+            services: [],
+            portfolio: vaults // serializes automatically
+          });
+      } catch (err) {
+        console.error('Error in saveVaults Supabase:', err);
+      }
+    }
+    return true;
+  },
+
+  async getVaults(): Promise<any[]> {
+    if (isSupabaseConfigured && supabase) {
+      // Try relational table query
+      try {
+        const { data, error } = await supabase
+          .from('animadetails_vaults')
+          .select('*');
+        if (!error && data && data.length > 0) {
+          return data.map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            owner: d.owner,
+            username: d.username,
+            passwordHash: d.password_hash || d.passwordHash,
+            inventory: typeof d.inventory === 'string' ? JSON.parse(d.inventory) : (d.inventory || []),
+            invoices: typeof d.invoices === 'string' ? JSON.parse(d.invoices) : (d.invoices || []),
+            expenses: typeof d.expenses === 'string' ? JSON.parse(d.expenses) : (d.expenses || []),
+            bankBalance: Number(d.bank_balance ?? d.bankBalance ?? 10000),
+            bankHistory: typeof d.bank_history === 'string' ? JSON.parse(d.bank_history) : (d.bank_history || []),
+            logo: d.logo,
+            businessType: d.business_type || d.businessType,
+            rnc: d.rnc,
+            location: d.location,
+            whatsapp: d.whatsapp,
+            email: d.email,
+            orders: typeof d.orders === 'string' ? JSON.parse(d.orders) : (d.orders || [])
+          }));
+        }
+      } catch (e) {
+        // fail silently and fallback to unified row
+      }
+
+      // Fetch from backup row
+      try {
+        const { data, error } = await supabase
+          .from('animadetails_site_config')
+          .select('*')
+          .eq('id', 'vaults_backup')
+          .single();
+        if (!error && data && data.portfolio) {
+          const list = typeof data.portfolio === 'string' ? JSON.parse(data.portfolio) : data.portfolio;
+          if (Array.isArray(list)) return list;
+        }
+      } catch (e) {
+        // fail silently and return local
+      }
+    }
+    const local = localStorage.getItem('animadetails_vaults_db');
+    if (local) {
+      try {
+        return JSON.parse(local);
+      } catch {
+        // ignore
+      }
+    }
+    return [];
   }
 };

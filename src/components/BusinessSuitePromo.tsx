@@ -96,7 +96,7 @@ export default function BusinessSuitePromo({ config, onOpenLogin }: BusinessSuit
                 <>
                   ¿Tienes un negocio? <br />
                   <span className="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-amber-400 font-sans">
-                    Gociónalo como un Experto
+                    Gestiónalo como experto
                   </span>
                 </>
               )}

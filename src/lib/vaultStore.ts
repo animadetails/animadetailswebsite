@@ -48,6 +48,18 @@ export interface BankEvent {
   balanceAfter: number;
 }
 
+export interface VaultOrder {
+  id: string;
+  customerName: string;
+  itemName: string;
+  entryDate: string; // Fecha de Entrada YYYY-MM-DD
+  deliveryDate: string; // Fecha de Salida/Entrega YYYY-MM-DD
+  status: 'No iniciado' | 'En proceso' | 'En pausa' | 'Enviado' | 'Pago' | 'Finalizado';
+  comments?: string;
+  quantity: number;
+  totalPrice?: number;
+}
+
 export interface BusinessVault {
   id: string;
   name: string;
@@ -65,6 +77,7 @@ export interface BusinessVault {
   location?: string; // ubicacion
   whatsapp?: string; // numero de whatsapp
   email?: string; // correo
+  orders?: VaultOrder[]; // List of current orders
 }
 
 const PRESET_VAULTS: BusinessVault[] = [
@@ -419,4 +432,14 @@ export function parseCSVInventory(csvText: string): Omit<Product, 'id'>[] {
     });
   }
   return products;
+}
+
+// Persist orders updates
+export function updateVaultOrders(vaultId: string, freshOrders: VaultOrder[]) {
+  const list = getVaults();
+  const index = list.findIndex(v => v.id === vaultId);
+  if (index !== -1) {
+    list[index].orders = freshOrders;
+    saveVaults(list);
+  }
 }

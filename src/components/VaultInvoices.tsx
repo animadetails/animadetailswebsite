@@ -128,7 +128,7 @@ export default function VaultInvoices({ vault, onAddInvoice, onShowToast, onUpda
       name: item.product.name,
       sku: item.product.sku,
       price: item.product.price,
-      quantity: item.product.quantity
+      quantity: item.quantity
     }));
 
     const newInvoice: Invoice = {

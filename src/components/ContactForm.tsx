@@ -173,7 +173,7 @@ export default function ContactForm({ config }: ContactFormProps) {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   {errorText && (
-                    <div className="rounded-xl bg-rose-950/20 border border-rose-900/40 p-4 text-xs text-rose-200">
+                    <div className="rounded-xl bg-rose-950/20 border border-rose-900/40 p-4 text-xs text-white font-medium">
                       {errorText}
                     </div>
                   )}
