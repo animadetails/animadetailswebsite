@@ -229,8 +229,8 @@ export default function BusinessSuitePromo({ config, onOpenLogin }: BusinessSuit
 
       {/* REGISTRATION FORM POPUP LIGHTBOX MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/90 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-xl bg-neutral-900 rounded-3xl border border-neutral-800 shadow-2xl p-6 md:p-8 space-y-5 my-auto text-xs font-medium text-neutral-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/85 backdrop-blur-sm">
+          <div className="relative w-full max-w-xl bg-neutral-900 rounded-3xl border border-neutral-800 shadow-2xl p-6 md:p-8 space-y-5 text-xs font-medium text-neutral-200 max-h-[90vh] overflow-y-auto">
             
             <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
               <div className="flex items-center space-x-2.5">

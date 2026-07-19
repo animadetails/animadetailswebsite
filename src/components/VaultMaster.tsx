@@ -405,135 +405,146 @@ export default function VaultMaster({
 
             {/* RENDER MODAL REGISTRATION */}
             {showAddForm && (
-              <form onSubmit={handleRegisterVault} className="bg-neutral-900/60 p-5 rounded-2xl border border-neutral-800 space-y-4 animate-fade-in mb-5 text-xs text-neutral-200">
-                <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Alta de Nuevo Canal / Sucursal Comercial</h4>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Basic Credentials */}
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Nombre de la Sucursal <span className="text-rose-500">*</span></label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({...formData, name: e.target.value})}
-                      placeholder="Ej. Boutique Las Colinas RD"
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
-                    />
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/85 backdrop-blur-sm">
+                <form onSubmit={handleRegisterVault} className="relative w-full max-w-2xl bg-neutral-900 rounded-3xl border border-neutral-800 shadow-2xl p-6 md:p-8 space-y-4 text-xs text-neutral-200 max-h-[90vh] overflow-y-auto">
+                  <div className="flex justify-between items-center border-b border-neutral-800 pb-3">
+                    <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Alta de Nuevo Canal / Sucursal Comercial</h4>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddForm(false)}
+                      className="p-1 text-neutral-450 hover:text-white font-bold text-base transition cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Basic Credentials */}
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Nombre de la Sucursal <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                        placeholder="Ej. Boutique Las Colinas RD"
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Propietario / Responsable <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.owner}
+                        onChange={(e) => setFormData({...formData, owner: e.target.value})}
+                        placeholder="Ej. Maritza Mercedes Ramos"
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">A que se dedica el negocio <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej. Artículos Sublimados, Joyería, Tienda de Ropa"
+                        value={formData.businessType}
+                        onChange={(e) => setFormData({...formData, businessType: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">RNC (Opcional)</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. 1-32-13245-1"
+                        value={formData.rnc}
+                        onChange={(e) => setFormData({...formData, rnc: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Ubicación física <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej. Bella Vista Mall, Local 12"
+                        value={formData.location}
+                        onChange={(e) => setFormData({...formData, location: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">WhatsApp de Contacto <span className="text-rose-500">*</span></label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="Ej. 809-555-1212"
+                        value={formData.whatsapp}
+                        onChange={(e) => setFormData({...formData, whatsapp: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Correo Electrónico <span className="text-rose-500">*</span></label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="sucursal@misitio.com"
+                        value={formData.email}
+                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-955 px-3 py-2.5 text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-450 uppercase tracking-widest mb-1.5">ID de Usuario para Acceso <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Sin espacios (Ej. lascolinas)"
+                        value={formData.username}
+                        onChange={(e) => setFormData({...formData, username: e.target.value.replace(/\s+/g, '')})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white font-mono focus:outline-none focus:border-rose-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-450 uppercase tracking-widest mb-1.5">Contraseña Secreta <span className="text-rose-500">*</span></label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Digita mínimo 4 letras"
+                        value={formData.password}
+                        onChange={(e) => setFormData({...formData, password: e.target.value})}
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
+                      />
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Propietario / Responsable <span className="text-rose-500">*</span></label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.owner}
-                      onChange={(e) => setFormData({...formData, owner: e.target.value})}
-                      placeholder="Ej. Maritza Mercedes Ramos"
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
-                    />
+                  <div className="flex justify-end space-x-2 pt-4 border-t border-neutral-800">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddForm(false)}
+                      className="bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 px-3.5 py-2 rounded-xl text-neutral-400 font-bold transition"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-xl transition cursor-pointer font-sans"
+                    >
+                      ✓ Autorizar y Guardar Negocio
+                    </button>
                   </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">A que se dedica el negocio <span className="text-rose-500">*</span></label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej. Artículos Sublimados, Joyería, Tienda de Ropa"
-                      value={formData.businessType}
-                      onChange={(e) => setFormData({...formData, businessType: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none focus:border-rose-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">RNC (Opcional)</label>
-                    <input
-                      type="text"
-                      placeholder="Ej. 1-32-13245-1"
-                      value={formData.rnc}
-                      onChange={(e) => setFormData({...formData, rnc: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Ubicación física <span className="text-rose-500">*</span></label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej. Bella Vista Mall, Local 12"
-                      value={formData.location}
-                      onChange={(e) => setFormData({...formData, location: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">WhatsApp de Contacto <span className="text-rose-500">*</span></label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="Ej. 809-555-1212"
-                      value={formData.whatsapp}
-                      onChange={(e) => setFormData({...formData, whatsapp: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1.5">Correo Electrónico <span className="text-rose-500">*</span></label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="sucursal@misitio.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({...formData, email: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-955 px-3 py-2.5 text-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-450 uppercase tracking-widest mb-1.5">ID de Usuario para Acceso <span className="text-rose-500">*</span></label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Sin espacios (Ej. lascolinas)"
-                      value={formData.username}
-                      onChange={(e) => setFormData({...formData, username: e.target.value.replace(/\s+/g, '')})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white font-mono focus:outline-none focus:border-rose-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-neutral-450 uppercase tracking-widest mb-1.5">Contraseña Secreta <span className="text-rose-500">*</span></label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Digita mínimo 4 letras"
-                      value={formData.password}
-                      onChange={(e) => setFormData({...formData, password: e.target.value})}
-                      className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end space-x-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddForm(false)}
-                    className="bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 px-3.5 py-2 rounded-xl text-neutral-400 font-bold transition"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-xl transition cursor-pointer font-sans"
-                  >
-                    ✓ Autorizar y Guardar Negocio
-                  </button>
-                </div>
-              </form>
+                </form>
+              </div>
             )}
 
             {/* LIST TABLE OF ACTIVE VAULTS */}

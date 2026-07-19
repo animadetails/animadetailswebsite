@@ -5,7 +5,8 @@ import {
   Mail, Settings, HelpCircle, Copy, Check, UploadCloud, ChevronRight, 
   ArrowLeft, Eye, ShieldAlert, Sparkles, AlertCircle, ShoppingBag, 
   Landmark, Download, FileSpreadsheet, Lock, UserPlus, Users, 
-  RotateCcw, Printer, Tag, Building, Sun, Moon, ClipboardList
+  RotateCcw, Printer, Tag, Building, Sun, Moon, ClipboardList,
+  Calculator
 } from 'lucide-react';
 import { SiteConfig, PortfolioItem } from '../types';
 import { api, isSupabaseConfigured } from '../lib/supabase';
@@ -24,6 +25,7 @@ import VaultInvoices from './VaultInvoices';
 import VaultExpenses from './VaultExpenses';
 import VaultMaster from './VaultMaster';
 import VaultOrders from './VaultOrders';
+import VaultCalculator from './VaultCalculator';
 
 interface AdminPortalProps {
   config: SiteConfig;
@@ -836,6 +838,19 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                   <ChevronRight className="h-3.5 w-3.5 opacity-50" />
                 </button>
 
+                <button
+                  onClick={() => setActiveTab('calculador')}
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between cursor-pointer font-bold ${
+                    activeTab === 'calculador' ? 'bg-rose-600 text-white font-bold' : 'bg-neutral-950/40 hover:bg-neutral-850 text-neutral-300 font-bold'
+                  }`}
+                >
+                  <span className="flex items-center space-x-2.5">
+                    <Calculator className="h-4 w-4" />
+                    <span>Calculador de precios</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+                </button>
+
                 {/* SHOW BACKWARDS LANDING CONTROLLERS ONLY ON DEFAULT DEPT NO. 1 */}
                 {activeVaultId === 'vault-1' && (
                   <>
@@ -1097,6 +1112,14 @@ export default function AdminPortal({ config, onUpdateConfig, onClose }: AdminPo
                   </div>
 
                 </div>
+              )}
+
+              {/* 6.5. CALCULADOR DE PRECIOS */}
+              {activeTab === 'calculador' && activeVault && (
+                <VaultCalculator 
+                  vault={activeVault}
+                  onShowToast={showNotification}
+                />
               )}
 
               {/* 7. ORIGINAL CMS LANDING WRAPPER PANEL */}
